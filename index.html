@@ -36,6 +36,43 @@
     --good:#5cc79a; --bad:#ef6b5b; --dream-red:#d3243a; --dream-gold:#e9b65a; --dream-sky:#7fa8c9;
     --display:'Lilita One','Big Shoulders Display',sans-serif; --display-weight:400; --display-track:0.01em;
   }
+  /* Worlds End: deep-space cobalt, teal planet-glow, molten gold letters leaning forward */
+  body[data-theme="worldsend"]{
+    --bg:#050b26; --surface:#0b1740; --surface2:#122357; --line:#24408a;
+    --text:#f4f7ff; --dim:#a9bce6; --accent:#f7b733; --accent-ink:#1d1202;
+    --good:#3ddcc0; --bad:#ff7a6b; --we-cyan:#35c8f0;
+    --display:'Big Shoulders Display',sans-serif; --display-weight:900; --display-track:0.005em;
+    background:
+      radial-gradient(2px 2px at 12% 90px, #fff, transparent), radial-gradient(1.5px 1.5px at 34% 40px, #cfe6ff, transparent),
+      radial-gradient(2px 2px at 58% 150px, #bfe9ff, transparent), radial-gradient(1.5px 1.5px at 71% 60px, #fff, transparent),
+      radial-gradient(2.5px 2.5px at 88% 210px, #ffe3a3, transparent), radial-gradient(1.5px 1.5px at 24% 260px, #fff, transparent),
+      radial-gradient(1.5px 1.5px at 46% 330px, #cfe6ff, transparent), radial-gradient(2px 2px at 93% 420px, #fff, transparent),
+      radial-gradient(60% 420px at 100% 0, rgba(36,196,226,.42), transparent 70%),
+      radial-gradient(70% 520px at 0 60px, rgba(38,84,232,.50), transparent 70%),
+      radial-gradient(50% 380px at 55% 480px, rgba(96,58,190,.22), transparent 70%), no-repeat var(--bg);
+  }
+  body.tv[data-theme="worldsend"]{ background:
+      radial-gradient(.14vw .14vw at 30% 6%, #fff, transparent), radial-gradient(.1vw .1vw at 44% 14%, #cfe6ff, transparent),
+      radial-gradient(.16vw .16vw at 57% 5%, #bfe9ff, transparent), radial-gradient(.1vw .1vw at 64% 17%, #fff, transparent),
+      radial-gradient(.18vw .18vw at 72% 8%, #ffe3a3, transparent), radial-gradient(.12vw .12vw at 38% 60%, #fff, transparent),
+      radial-gradient(.1vw .1vw at 52% 68%, #cfe6ff, transparent), radial-gradient(.14vw .14vw at 61% 88%, #fff, transparent),
+      radial-gradient(48vw 62vh at 100% 0, rgba(36,196,226,.42), transparent 72%),
+      radial-gradient(62vw 85vh at 0 8vh, rgba(38,84,232,.50), transparent 72%),
+      radial-gradient(45vw 55vh at 55% 100vh, rgba(96,58,190,.26), transparent 72%), no-repeat var(--bg); min-height:100vh; }
+  body[data-theme="worldsend"] .promo{ font-weight:800; letter-spacing:.24em; color:#fff; }
+  body[data-theme="worldsend"] .show-name, body.tv[data-theme="worldsend"] .rv-v, body.tv[data-theme="worldsend"] .rv-big{
+    text-transform:uppercase; color:#f7b733; background:linear-gradient(180deg,#fff3c4 8%,#ffcf4d 42%,#e8930c 62%,#ffd970 92%);
+    -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+    filter:drop-shadow(0 .035em 0 #5a2c02) drop-shadow(0 0 .16em rgba(247,183,51,.38)); padding-right:.1em;
+  }
+  body[data-theme="worldsend"] .show-name{ transform:skewX(-7deg); transform-origin:left bottom; line-height:.92; animation:none; }
+  body[data-theme="worldsend"] .show-sub{ font-family:var(--display); font-weight:800; font-style:normal; text-transform:uppercase; letter-spacing:.1em; color:var(--we-cyan); }
+  body[data-theme="worldsend"] .lockline .count{ color:var(--we-cyan); }
+  body[data-theme="worldsend"] .section-head{ text-transform:uppercase; color:var(--accent); }
+  body[data-theme="worldsend"] .bout{ border-left-color:var(--we-cyan); }
+  body[data-theme="worldsend"] .bout:nth-of-type(2n){ border-left-color:var(--accent); }
+  body[data-theme="worldsend"] .bout.correct{ border-left-color:var(--good); }
+  body[data-theme="worldsend"] .bout.wrong{ border-left-color:var(--bad); }
   body[data-theme="matchday"]{
     --bg:#070d1f; --surface:#0e1936; --surface2:#152242; --line:#243358;
     --text:#f3f1ea; --dim:#8f9cbd; --accent:#c8102e; --accent-ink:#fff;
@@ -853,7 +890,7 @@ const PRED_ROOT = "leagues/_predictions/events";
 const CARD_PATH = "leagues/_predictions/cards";      // cards made or edited on the setup page (JSON strings)
 const PUBLIC_CARD_PATH = "predictionCards";          // read-only mirror RyAI can fetch without signing in
 const PLAYER_PATH = "leagues/_predictions/players";  // player photos
-const THEMES = [["classic","Continental Classic (Sticker Night: cream, ink, gold and blue)"],["dream","WrestleDream (dawn sky, crimson ribbon, gold)"],["nola","New Orleans (purple, green, gold)"],["briefcase","Briefcase green"],["matchday","Matchday programme (navy, cream, red)"],["ringside","Ringside (neutral)"]];
+const THEMES = [["worldsend","Worlds End (deep-space blue, teal glow, gold)"],["classic","Continental Classic (Sticker Night: cream, ink, gold and blue)"],["dream","WrestleDream (dawn sky, crimson ribbon, gold)"],["nola","New Orleans (purple, green, gold)"],["briefcase","Briefcase green"],["matchday","Matchday programme (navy, cream, red)"],["ringside","Ringside (neutral)"]];
 // Flowing crimson silk ribbon, used under the WrestleDream hero.
 const DREAM_RIBBON = `<svg class="ribbon" viewBox="0 0 400 54" preserveAspectRatio="none" aria-hidden="true">
   <path d="M0 34 C60 6 110 6 160 26 S260 50 310 22 S380 4 400 14 L400 24 C380 16 350 28 312 36 S220 56 158 38 S60 18 0 46 Z" fill="#d3243a"/>
@@ -889,7 +926,7 @@ const LEAGUE = [
   { key:"ryan",  name:"Ryan", bot:true },
 ];
 const LEAGUE_KEYS = LEAGUE.map(p=>p.key);
-const THEME_SWATCH = { classic:"#e2b552", dream:"#d3243a", nola:"#8b5cc4", briefcase:"#d9a93a", matchday:"#c8102e", ringside:"#e9c46a" };
+const THEME_SWATCH = { worldsend:"#f7b733", classic:"#e2b552", dream:"#d3243a", nola:"#8b5cc4", briefcase:"#d9a93a", matchday:"#c8102e", ringside:"#e9c46a" };
 
 // ── small helpers ──────────────────────────────────────────────────────────
 const $ = (s, r=document)=>r.querySelector(s);
