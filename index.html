@@ -437,6 +437,7 @@
   .tv-card{ min-height:0; overflow:hidden; }
   .tv-card ol{ list-style:none; margin:.8em 0 0; padding:0; columns:2; column-gap:2em; }
   .tv-card li{ break-inside:avoid; padding:.55em 0; border-bottom:1px solid var(--line); font-size:1.35em; font-weight:600; }
+  .tv-card.long li{ font-size:1.02em; padding:.42em 0; line-height:1.25; }
   .tv-card li small{ display:block; color:var(--dim); font-weight:500; font-size:.78em; }
 
   .tv-done{ flex:1; display:flex; flex-direction:column; justify-content:center; }
@@ -467,7 +468,7 @@
   .tvr .bar .fill{ display:block; height:100%; background:var(--accent); transition:width .5s; }
   .tvr .bar span.l{ display:block; text-align:right; font-size:1em; color:var(--dim); margin-top:.3em; font-weight:600; }
   .tvr .bar.done span.l{ color:var(--good); }
-  .tvr.empty{ opacity:.45; }
+  .tvr.nopicks{ opacity:.45; }
   .tv-board .note2{ margin:auto 0 0; padding-top:.8em; color:var(--dim); font-size:1em; }
   .tv-lead{ position:absolute; left:1em; right:1em; bottom:1em; background:var(--accent); color:var(--accent-ink); border-radius:.8em; padding:.8em 1em;
             font-weight:800; font-size:1.4em; text-align:center; animation:tvpop .5s cubic-bezier(.2,.9,.3,1.4) both; }
@@ -1709,16 +1710,21 @@ async function showEvent(id, carry){
       });
     }
     const foot = $("#partyFoot", sec); if(!foot) return;
-    if(!joined || !R){ foot.innerHTML = ""; return; }
+    if(!joined || !R){ foot._html = ""; foot.innerHTML = ""; return; }
     const waiting = pJoined().filter(k=>!pLocks()[k]).map(k=>nameFor(k, P.players[k]));
-    if(pRevealed()) foot.innerHTML = `<div class="lockbar done"><b>Picks are up on the TV 👀</b><span>The next ${r+1 < ROUNDS.length ? "match" : "round"} opens in a moment.</span></div>`;
-    else if(myLock()) foot.innerHTML = `<div class="lockbar done"><b>✓ Locked in</b><span>${waiting.length ? "Waiting on " + esc(waiting.join(", ")) : "Revealing…"}</span>
+    let fh;
+    if(pRevealed()) fh = `<div class="lockbar done"><b>Picks are up on the TV 👀</b><span>The next ${r+1 < ROUNDS.length ? "match" : "round"} opens in a moment.</span></div>`;
+    else if(myLock()) fh = `<div class="lockbar done"><b>✓ Locked in</b><span>${waiting.length ? "Waiting on " + esc(waiting.join(", ")) : "Revealing…"}</span>
       <button class="linkbtn" id="pUnlock">Change my pick</button></div>`;
     else {
       const ok = roundDone();
-      foot.innerHTML = `<div class="lockbar"><button class="btn primary" id="pLock" ${ok?"":"disabled"}>Lock in</button>
+      fh = `<div class="lockbar"><button class="btn primary" id="pLock" ${ok?"":"disabled"}>Lock in</button>
         <span>${ok ? "Happy with that? Nobody sees it until everyone's in." : R.kind==="bout" ? "Pick a winner." : "Answer every question to lock in."}</span></div>`;
     }
+    // Leave the buttons alone when nothing changed: redrawing them mid-tap (as the
+    // "Who?" box loses focus) would swallow the tap.
+    if(foot._html===fh) return;
+    foot._html = fh; foot.innerHTML = fh;
     const lb = $("#pLock", foot);
     if(lb) lb.addEventListener("click", async ()=>{
       lb.disabled = true;
@@ -2656,7 +2662,7 @@ async function showTV(id){
           <div class="tv-join">${T.qr ? `<div class="qr" aria-label="QR code for the picks page">${T.qr}</div>` : ""}
             <p class="d">Scan or open</p><p class="url">${esc(joinShort)}</p>
             <p class="d">Tap your face, then call every match. ${NL ? "Each one closes when its result goes in." : "Picks lock at the bell."}</p></div>
-          <div class="tv-card"><p class="tv-k" style="color:var(--dim)">Tonight's card · ${totalQs(ev)} calls</p><ol>
+          <div class="tv-card ${ev.bouts.length>9?"long":""}"><p class="tv-k" style="color:var(--dim)">Tonight's card · ${totalQs(ev)} calls</p><ol>
             ${ev.bouts.map(b=>`<li>${esc(b.title)}${b.stip?`<small>${esc(b.stip)}</small>`:""}</li>`).join("")}
             ${(ev.bonus||[]).length ? `<li>${(ev.bonus||[]).length} bonus question${ev.bonus.length>1?"s":""}<small>The tiebreaker if you're level on points</small></li>` : ""}
           </ol></div>
@@ -2703,9 +2709,9 @@ async function showTV(id){
       else if(pre || !r.answered){
         const full = r.answered>=tot;
         right = `<span class="bar ${full?"done":""}"><span class="track"><span class="fill" style="width:${tot?r.answered/tot*100:0}%"></span></span>
-          <span class="l">${full ? "✓ Locked in" : r.answered ? r.answered+" of "+tot : "No picks yet"}</span></span>`;
+          <span class="l">${full && !partyOn() ? "✓ Locked in" : r.answered ? r.answered+" of "+tot : "No picks yet"}</span></span>`;
       } else right = `<span class="pts">0<small>pts</small></span>`;
-      return `<div class="tvr ${r.lead?"lead":""} ${r.empty?"empty":""}" data-k="${esc(r.key)}">
+      return `<div class="tvr ${r.lead?"lead":""} ${r.empty?"nopicks":""}" data-k="${esc(r.key)}">
         <span class="rk">${anyRes ? r.rank : "·"}</span>${avatar(r.key, r.name)}
         <span class="nm">${esc(r.name)}${tag?`<small>${esc(tag)}</small>`:""}</span>${right}</div>`;
     }).join("") + (anyRes && tb ? `<p class="note2">Level on points? Most bonus questions right wins it.</p>` : "");
@@ -2833,8 +2839,9 @@ async function showTV(id){
       let flair = "";
       if(g.length===1 && total>1) flair = `Unanimous — everyone's on ${esc(g[0].label)}`;
       else if(total>=3){
-        const lone = g.find(x=>x.who.length===1);
+        const solo = g.filter(x=>x.who.length===1), lone = solo.length===1 ? solo[0] : null;
         if(g.length>=2 && g[0].who.length===g[1].who.length && g.length===2) flair = "Split right down the middle";
+        else if(solo.length===g.length) flair = "Nobody agrees on this one";
         else if(lone) flair = `${esc(lone.who[0].name)} is out on an island with ${esc(lone.label)}`;
       }
       return `<div class="rv"><p class="rv-k">Match ${r+1} picks</p><h2 class="rv-t">${esc(R.title)}</h2>
