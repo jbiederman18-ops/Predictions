@@ -1,7 +1,7 @@
 {
   "eventId": "worlds-end-2026",
   "player": "ryan",
-  "generatedAt": "2026-12-19T13:02:04-08:00",
+  "generatedAt": "2026-12-19T13:11:58-08:00",
   "generatedBy": "RyAI (Claude, persona run)",
   "persona": "Picked by RyAI as Ryan: catches wrestling every few weeks, skims the headlines, picks on gut and star power.",
   "picks": {
@@ -17,10 +17,11 @@
     "womens": "Mercedes Moné",
     "c2_final": "Jon Moxley",
     "world": "MJF",
-    "casino_winner": "Samoa Joe",
-    "titles_changed": 2,
-    "ladder_help": "Yes",
-    "ladder_minutes": 24
+    "bleeders": 4,
+    "awesome_chants": 5,
+    "fucked_league": "Gold League",
+    "debut": "Yes",
+    "debut_who": "Sheamus"
   },
   "notes": {
     "national": "I remember Dragunov from WWE and that man enjoys getting hit. Champ keeps it.",
@@ -35,9 +36,10 @@
     "womens": "Mercedes collects belts. She doesn't hand them back.",
     "c2_final": "Apparently nobody's ever won this two years running, so obviously Moxley does.",
     "world": "MJF knocked the champ out of the match and gets to fight the sub. Of course he wins.",
-    "casino_winner": "Nobody's said who's in it, so I'm picking the biggest scary bloke I can think of.",
-    "titles_changed": "I've got two belts moving, so two. Look at me doing maths.",
-    "ladder_help": "MJF in a fair fight? Come on.",
-    "ladder_minutes": "Ladder matches always go long because everyone climbs so slowly."
+    "bleeders": "Moxley, Darby, and whoever falls off the ladder. Call it four.",
+    "awesome_chants": "That crowd chants it if someone ties their boots nicely. Five.",
+    "fucked_league": "I've got Moxley in the final, and Moxley always looks like he's been hit by a bus.",
+    "debut": "It's the last big show of the year, somebody's music is hitting.",
+    "debut_who": "I read he left WWE. A big angry Irishman would do nicely."
   }
 }
