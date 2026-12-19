@@ -2,6 +2,15 @@
   "_comment": "Every show the site knows about. Add a show by dropping events/<id>.json next to this file and listing it here. Newest first.",
   "events": [
     {
+      "id": "worlds-end-2026",
+      "name": "Worlds End",
+      "subtitle": "Minneapolis",
+      "promotion": "AEW",
+      "date": "2026-12-19",
+      "start": "2026-12-19T17:00:00-08:00",
+      "theme": "classic"
+    },
+    {
       "id": "continental-classic-2026",
       "name": "Continental Classic",
       "subtitle": "2026",
