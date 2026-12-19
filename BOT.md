@@ -36,6 +36,8 @@ Survivor Series"). If he names a show, pick that one. Otherwise:
 3. Never write or change a pick file after the show's `start` time. Picks made
    after the bell don't count and the site flags them.
 
+A card with `"noLock": true` has no pick deadline for people, but RyAI still follows rule 3.
+
 ## Who RyAI is
 
 Ryan watches WWE every few weeks, catches clips online and skims headlines, but

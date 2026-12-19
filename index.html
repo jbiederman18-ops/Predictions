@@ -990,7 +990,7 @@ async function allEvents(){
   Object.keys(fb).forEach(id=>{
     if(fb[id].deleted){ delete byId[id]; return; }
     const d = fb[id];
-    byId[id] = Object.assign({}, byId[id] || {}, { id, name:d.name, subtitle:d.subtitle, promotion:d.promotion, start:d.start, date:(d.start||"").slice(0,10), theme:d.theme, format:d.format, end:d.end, legacy:!!d.legacySheet, edited:true });
+    byId[id] = Object.assign({}, byId[id] || {}, { id, name:d.name, subtitle:d.subtitle, promotion:d.promotion, start:d.start, date:(d.start||"").slice(0,10), theme:d.theme, noLock:!!d.noLock, format:d.format, end:d.end, legacy:!!d.legacySheet, edited:true });
   });
   return Object.values(byId).sort((a,b)=> new Date(b.start) - new Date(a.start));
 }
@@ -1141,6 +1141,7 @@ async function showHome(){
       const fin = finals[e.id];
       let status;
       if(fin && fin.winners && fin.winners.length) status = `<b>${esc(fin.winners.map(k=>nameFor(k)).join(" & "))}</b>won it`;
+      else if(e.noLock) status = `<b>Picks open</b>no lock time`;
       else if(upcoming) status = `<b>${esc(lockCountdown(start))}</b>${e.format==="classic"?"until the bracket locks":"until picks lock"}`;
       else if(e.format==="classic" && !(e.end && new Date(e.end).getTime() < now)) status = `<b>Under way</b>picks lock night by night`;
       else if(e.legacy) status = `<b>Archived</b>sheet-era show`;
@@ -1219,7 +1220,13 @@ async function showEvent(id, carry){
   $("#rosterList").innerHTML = (ev.roster||[]).map(n=>`<option value="${esc(n)}"></option>`).join("");
 
   // ── derived ──
-  const locked = ()=> Date.now() >= S.start;
+  // A card with "noLock" has no bell: each match closes when its own result goes in, and
+  // other people's picks show match by match then. `locked` means the show's under way;
+  // `closed` means nothing can be picked any more.
+  const NL = !!ev.noLock;
+  const locked = ()=> NL ? !!S.final || Object.keys(S.results).some(k=>!blank(S.results[k])) : Date.now() >= S.start;
+  const closed = ()=> NL ? !!S.final : locked();
+  const decided = k => NL && !blank(S.results[k]);
   const myKey = ()=> S.me;
   const myPicks = ()=>{
     if(!S.me) return {};
@@ -1240,7 +1247,7 @@ async function showEvent(id, carry){
   };
   // ── party picks (started from the TV) ──
   const ROUNDS = partyRounds(ev);
-  const partyLive = ()=>{ const P = S.party; return !!(P && P.on && !P.done && !locked() && !S.legacy && !S.resultsMode); };
+  const partyLive = ()=>{ const P = S.party; return !!(P && P.on && !P.done && !closed() && !S.legacy && !S.resultsMode); };
   const pRound = ()=> S.party && typeof S.party.round==="number" ? S.party.round : -1;
   const pJoined = ()=> Object.keys((S.party && S.party.players) || {});
   const pLocks = ()=> (S.party && S.party.locks && S.party.locks[pRound()]) || {};
@@ -1249,9 +1256,9 @@ async function showEvent(id, carry){
   const partyKeys = ()=>{ const R = ROUNDS[pRound()]; return new Set(R ? [R.id] : []); };
   const roundDone = ()=>{
     const R = ROUNDS[pRound()]; if(!R) return false; const t = target();
-    return R.kind==="bout" ? !blank(t[R.id]) : (ev.bonus||[]).every(q=>bonusAnswered(q, t));
+    return R.kind==="bout" ? !blank(t[R.id]) || decided(R.id) : (ev.bonus||[]).every(q=>bonusAnswered(q, t) || decided(bonusKey(q)));
   };
-  const canEdit = ()=> !S.legacy && (S.resultsMode ? !S.final : (!!S.me && !locked() && !(partyLive() && (pRound()<0 || myLock() || pRevealed() || !S.party.players || !S.party.players[S.me]))));
+  const canEdit = ()=> !S.legacy && (S.resultsMode ? !S.final : (!!S.me && !closed() && !(partyLive() && (pRound()<0 || myLock() || pRevealed() || !S.party.players || !S.party.players[S.me]))));
   function players(){
     const list = [];
     Object.keys(S.picks).forEach(k=>{
@@ -1329,6 +1336,7 @@ async function showEvent(id, carry){
     if(S.final && S.final.winners && S.final.winners.length){
       el.innerHTML = `<span class="count">Final</span><span class="why">${esc(S.final.winners.map(k=>nameFor(k)).join(" & "))} took the swap token</span>`; return;
     }
+    if(NL){ el.innerHTML = `<span class="count">Picks open</span><span class="why">No lock time. Each match closes when its result goes in.</span>`; return; }
     if(locked()){ el.innerHTML = `<span class="count">Bell's rung</span><span class="why">Picks are locked. Results go in as they happen.</span>`; return; }
     el.innerHTML = `<span class="count">${esc(lockCountdown(S.start))}</span><span class="why">until picks lock at ${esc(fmtDate(ev.start,{hour:"numeric",minute:"2-digit"}))}</span>`;
   }
@@ -1369,8 +1377,9 @@ async function showEvent(id, carry){
     if(!party && S.tab!=="card") return;
     const only = party ? partyKeys() : null;
     if(S.dragging || (el.contains(document.activeElement) && document.activeElement.tagName==="INPUT")) { S.deferred = true; return; }
-    const t = target(), mine = myPicks(), edit = canEdit(), showResults = !S.resultsMode;
-    const others = locked() || S.legacy ? players() : [];
+    const t = target(), mine = myPicks(), canEd = canEdit(), showResults = !S.resultsMode;
+    const everyone = locked() || S.legacy ? players() : [];
+    const edFor = k => canEd && (S.resultsMode || !decided(k)), othersFor = k => NL && !S.final && !decided(k) ? [] : everyone;
     let html = "";
     if(!S.legacy && !S.final && !only){
       html += `<div class="official"><span>${S.final? "Results are final." : "Watching live? Put the results in as they happen."}</span>
@@ -1380,7 +1389,7 @@ async function showEvent(id, carry){
     }
     ev.bouts.forEach(b=>{
       if(only && !only.has(b.id)) return;
-      const chosen = t[b.id], actual = S.results[b.id], my = mine[b.id];
+      const chosen = t[b.id], actual = S.results[b.id], my = mine[b.id], edit = edFor(b.id), others = othersFor(b.id);
       let cls = "bout";
       if(showResults && !blank(actual) && !blank(my)) cls += norm(actual)===norm(my) ? " correct" : " wrong";
       const n = b.options.length;
@@ -1409,11 +1418,11 @@ async function showEvent(id, carry){
     });
     if((ev.bonus||[]).length && (!only || only.has("__bonus"))){
       if(!only) html += `<h2 class="section-head">Bonus questions</h2>`;
-      ev.bonus.forEach(q=>{ html += bonusHTML(q, t, mine, edit, showResults, others); });
+      ev.bonus.forEach(q=>{ const k = bonusKey(q); html += bonusHTML(q, t, mine, edFor(k), showResults, othersFor(k)); });
     }
     if(only){}
-    else if(edit && !S.resultsMode && S.me==="ryan" && S.ryan) html += `<div class="clear-row"><button class="linkbtn" id="botBtn">Go back to RyAI's picks</button></div>`;
-    else if(edit && !S.resultsMode) html += `<div class="clear-row"><button class="linkbtn" id="clearBtn">Clear my card</button></div>`;
+    else if(canEd && !S.resultsMode && S.me==="ryan" && S.ryan) html += `<div class="clear-row"><button class="linkbtn" id="botBtn">Go back to RyAI's picks</button></div>`;
+    else if(canEd && !S.resultsMode) html += `<div class="clear-row"><button class="linkbtn" id="clearBtn">Clear my card</button></div>`;
     el.innerHTML = html;
     wireCard(el);
   }
@@ -1535,6 +1544,8 @@ async function showEvent(id, carry){
     return `<article class="${cls}"><h3>${esc(q.title)}</h3>${q.stip?`<p class="stip">${esc(q.stip)}</p>`:""}${botTag(k)}${body}</article>`;
   }
 
+  // A name that goes with an answered question closes along with it.
+  const keepPick = k => decided(k) || (ev.bonus||[]).some(q=>q.followUp && q.followUp.key===k && decided(bonusKey(q)));
   function wireCard(el){
     wireLadders(el);
     const tog = $("#resToggle", el);
@@ -1562,12 +1573,12 @@ async function showEvent(id, carry){
     const bb = $("#botBtn", el);
     if(bb) bb.addEventListener("click", ()=>{
       if(!confirm("Throw away your own picks and use RyAI's card again?")) return;
-      const t = myPicks(); Object.keys(t).forEach(k=>delete t[k]); changed();
+      const t = myPicks(); Object.keys(t).forEach(k=>{ if(!keepPick(k)) delete t[k]; }); changed();
     });
     const clr = $("#clearBtn", el);
     if(clr) clr.addEventListener("click", ()=>{
       if(!confirm("Clear every pick on your card?")) return;
-      const t = target(); Object.keys(t).forEach(k=>delete t[k]); changed();
+      const t = target(); Object.keys(t).forEach(k=>{ if(!keepPick(k)) delete t[k]; }); changed();
     });
   }
 
@@ -1618,16 +1629,17 @@ async function showEvent(id, carry){
       html += `<div class="compare"><div class="compare-head"><h2 class="section-head" style="margin:0">Where you differ</h2>
         <select id="cmpSel" aria-label="Compare with">${others.map(o=>`<option value="${esc(o.key)}" ${o.key===sel?"selected":""}>${esc(o.name)}</option>`).join("")}</select></div>`;
       const o = others.find(x=>x.key===sel), mp = myPicks();
-      if(!locked() && !S.legacy && o.key!=="ryan") html += `<p class="note">You'll see their picks once the bell rings.</p>`;
+      if(!locked() && !S.legacy && o.key!=="ryan") html += `<p class="note">${NL ? "You'll see their picks match by match as results go in." : "You'll see their picks once the bell rings."}</p>`;
       else {
-        const rows = [];
-        ev.bouts.forEach(b=>{ const a = mp[b.id], c = o.picks[b.id]; if(!blank(a)&&!blank(c)&&norm(a)!==norm(c)) rows.push([a, b.title, c]); });
+        const rows = [], open = k => !NL || !!S.final || decided(k) || o.key==="ryan";
+        ev.bouts.forEach(b=>{ if(!open(b.id)) return; const a = mp[b.id], c = o.picks[b.id]; if(!blank(a)&&!blank(c)&&norm(a)!==norm(c)) rows.push([a, b.title, c]); });
         (ev.bonus||[]).forEach(q=>{
+          if(!open(bonusKey(q))) return;
           const keys = [[bonusKey(q), q.title]]; if(q.followUp) keys.push([q.followUp.key, q.followUp.label]);
           keys.forEach(([k,l])=>{ const a = mp[k], c = o.picks[k]; if(!blank(a)&&!blank(c)&&norm(a)!==norm(c)) rows.push([a, l, c]); });
         });
         html += rows.length ? rows.map(r=>`<div class="diff"><span class="mine">${esc(r[0])}</span><span class="lbl">${esc(r[1])}</span><span class="theirs">${esc(r[2])}</span></div>`).join("")
-          : `<p class="note">You agree on everything you've both called.</p>`;
+          : `<p class="note">${NL && !S.final && o.key!=="ryan" ? "You agree on everything that's been decided so far." : "You agree on everything you've both called."}</p>`;
       }
       html += `</div>`;
     }
@@ -1881,7 +1893,7 @@ async function showEvent(id, carry){
   async function saveMine(){
     const who = S.pendingMine; S.pendingMine = null;
     if(!who || !db) return;
-    if(locked()){ toast("Picks are locked — the bell has rung."); return; }
+    if(closed()){ toast(NL ? "This show is final, so picks are closed." : "Picks are locked — the bell has rung."); return; }
     const e = S.picks[who];
     let out = clean(e.picks);
     // Ryan's saved card holds only where he differs from RyAI, so RyAI can still fill in new questions.
@@ -2227,6 +2239,7 @@ async function setupEditor(app, id){
       <div class="grid2">${txt("name","Show name","Survivor Series")}${txt("subtitle","Second line (optional)","Minneapolis")}</div>
       <div class="grid2">${txt("promotion","Promotion","WWE")}
         <div class="fld"><label class="lab" for="f_start">Bell time (picks lock)</label><input class="field" id="f_start" type="datetime-local" data-kind="start" value="${esc(toLocalInput(D.start))}"></div></div>
+      <div class="fld">${chk("noLock","No lock time: each match stays open until its result goes in")}</div>
       <div class="grid2">${txt("venue","Venue (optional)","")}
         <div class="fld"><label class="lab" for="f_theme">Look</label><select class="field" id="f_theme" data-path="theme">${THEMES.map(([v,l])=>`<option value="${v}" ${D.theme===v?"selected":""}>${esc(l)}</option>`).join("")}</select></div></div>
     </div>`;
@@ -2510,14 +2523,16 @@ async function showTV(id){
   if(ev.format==="classic"){ location.replace("#/"+ev.id); return; }
   const evStr = JSON.stringify(ev);
   const start = new Date(ev.start).getTime();
-  const locked = ()=> Date.now() >= start;
+  const NL = !!ev.noLock;   // no bell: see showEvent
+  const locked = ()=> NL ? !!T.final || Object.keys(T.results||{}).some(k=>!blank(T.results[k])) : Date.now() >= start;
+  const closed = ()=> NL ? !!T.final : locked();
   T.wasLocked = locked();
   document.body.dataset.theme = ev.theme || "ringside";
   document.title = ev.name + " — Party mode";
   const joinURL = location.origin + location.pathname + "#/" + ev.id;
   const base = PRED_ROOT + "/" + ev.id;
   const ROUNDS = partyRounds(ev);
-  const partyOn = ()=>{ const P = T.party; return !!(P && P.on && !P.done && !locked()); };
+  const partyOn = ()=>{ const P = T.party; return !!(P && P.on && !P.done && !closed()); };
   const pRound = ()=> T.party && typeof T.party.round==="number" ? T.party.round : -1;
   const joinShort = (location.host + location.pathname).replace(/\/(index\.html)?$/, "");
 
@@ -2607,9 +2622,11 @@ async function showTV(id){
     if(partyOn()){
       const r = pRound();
       el.innerHTML = `<p class="k">Party picks</p><p class="big">${r<0 ? "Lobby" : Math.min(r+1, ROUNDS.length)+"/"+ROUNDS.length}</p>
-        <p class="sub">Bell in <span id="tvClock">${esc(clockFmt(start-Date.now()))}</span></p>`;
+        ${NL ? "" : `<p class="sub">Bell in <span id="tvClock">${esc(clockFmt(start-Date.now()))}</span></p>`}`;
     } else if(T.final && T.final.winners && T.final.winners.length){
       el.innerHTML = `<p class="k">Final</p><p class="big">${decided}/${total}</p><p class="sub">results in</p>`;
+    } else if(!locked() && NL){
+      el.innerHTML = `<p class="k">Picks</p><p class="big">Open</p><p class="sub">no lock time</p>`;
     } else if(!locked()){
       el.innerHTML = `<p class="k">Picks lock in</p><p class="big" id="tvClock">${esc(clockFmt(start-Date.now()))}</p>
         <p class="sub">Bell at ${esc(fmtDate(ev.start,{hour:"numeric",minute:"2-digit"}))}</p>`;
@@ -2638,7 +2655,7 @@ async function showTV(id){
         <div class="tv-pre" style="margin-top:1.4em">
           <div class="tv-join">${T.qr ? `<div class="qr" aria-label="QR code for the picks page">${T.qr}</div>` : ""}
             <p class="d">Scan or open</p><p class="url">${esc(joinShort)}</p>
-            <p class="d">Tap your face, then call every match. Picks lock at the bell.</p></div>
+            <p class="d">Tap your face, then call every match. ${NL ? "Each one closes when its result goes in." : "Picks lock at the bell."}</p></div>
           <div class="tv-card"><p class="tv-k" style="color:var(--dim)">Tonight's card · ${totalQs(ev)} calls</p><ol>
             ${ev.bouts.map(b=>`<li>${esc(b.title)}${b.stip?`<small>${esc(b.stip)}</small>`:""}</li>`).join("")}
             ${(ev.bonus||[]).length ? `<li>${(ev.bonus||[]).length} bonus question${ev.bonus.length>1?"s":""}<small>The tiebreaker if you're level on points</small></li>` : ""}
@@ -2737,7 +2754,7 @@ async function showTV(id){
   function paintCtl(){
     const el = $("#tvPartyCtl", host); if(!el) return;
     let h = "";
-    if(!locked() && db){
+    if(!closed() && db){
       if(partyOn()) h = `<button class="ghost" id="pEnd">End party picks</button>`;
       else h = `<button id="pBegin">🎉 Party picks</button>`;
     }
@@ -2880,7 +2897,7 @@ async function showTV(id){
     }
     if(kind==="partydone"){
       show(`<div class="rv"><p class="rv-k">That's every pick</p><h2 class="rv-big">Cards are in</h2>
-        <p class="rv-sub">Change anything on your phone until the bell at ${esc(fmtDate(ev.start,{hour:"numeric",minute:"2-digit"}))}.</p></div>`, 7000, 3);
+        <p class="rv-sub">Change anything on your phone until ${NL ? "that match's result goes in" : "the bell at " + esc(fmtDate(ev.start,{hour:"numeric",minute:"2-digit"}))}.</p></div>`, 7000, 3);
       return;
     }
     if(kind==="bell"){
@@ -2950,9 +2967,9 @@ async function showTV(id){
   // ── clock ──
   T.tick = setInterval(()=>{
     const c = $("#tvClock", host);
-    if(c && !locked()) c.textContent = clockFmt(start - Date.now());
+    if(c && !NL && !locked()) c.textContent = clockFmt(start - Date.now());
     if(T.loaded && partyOn()) partyCheck();
-    if(!T.wasLocked && locked()){ T.wasLocked = true; paint(); T.queue.unshift({ special:"bell" }); pump(); }
+    if(!T.wasLocked && locked()){ T.wasLocked = true; paint(); if(!NL){ T.queue.unshift({ special:"bell" }); pump(); } }
   }, 1000);
 
   // ── data ──
@@ -2992,7 +3009,7 @@ async function showTV(id){
         if(!locked() && !(P && (P.on || P.done))) db.ref(base+"/party").transaction(c=> c && (c.on || c.done) ? undefined : { on:true, round:-1, at:Date.now() }).catch(()=>{});
         paint(); partyCheck(); return;
       }
-      if(P && P.on && !locked()){
+      if(P && P.on && !closed()){
         if(P.revealed) Object.keys(P.revealed).forEach(r=>{
           if(T.pShown[r]) return; T.pShown[r] = true;
           if(Number(r)===P.round) T.queue.push({ special:"party", round:Number(r) });

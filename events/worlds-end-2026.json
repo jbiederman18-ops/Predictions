@@ -7,6 +7,7 @@
   "start": "2026-12-19T17:00:00-08:00",
   "venue": "Target Center · Buy-In 3:30pm, main card 5pm",
   "theme": "classic",
+  "noLock": true,
   "bouts": [
     { "id": "national", "title": "Buy-In: AEW National Championship",
       "options": [ {"n":"Ilja Dragunov", "c":true}, {"n":"Hechicero"} ] },
@@ -35,14 +36,14 @@
       "options": [ {"n":"MJF"}, {"n":"Kyle Fletcher"} ] }
   ],
   "bonus": [
-    { "id": "casino_winner", "type": "text", "title": "Who wins the Casino Battle Royale?",
-      "stip": "On the Buy-In · entrants not announced · winner gets a World title shot on January 1", "placeholder": "Full ring name" },
-    { "id": "titles_changed", "type": "number", "title": "How many titles change hands tonight?",
-      "stip": "Eight champions on the card, Moxley's Continental title included. The vacant World title doesn't count.", "min": 0, "max": 8, "start": 2, "unit": "titles" },
-    { "id": "ladder_help", "type": "choice", "title": "Does anyone interfere in the MJF v Fletcher ladder match?",
-      "options": ["Yes", "No"] },
-    { "id": "ladder_minutes", "type": "number", "title": "How long does the ladder match go?",
-      "stip": "Bell to bell, rounded to the nearest minute · closest guess takes the point", "min": 5, "max": 60, "start": 20, "unit": "minutes", "tiebreak": true }
+    { "id": "bleeders", "type": "number", "title": "How many people bleed over the course of the night?",
+      "stip": "Buy-In included · closest guess takes the point", "min": 0, "max": 25, "start": 3, "unit": "people" },
+    { "id": "awesome_chants", "type": "number", "title": "How many matches get a “This is awesome” chant?",
+      "stip": "13 matches, counting the Buy-In and the battle royale · closest guess takes the point", "min": 0, "max": 13, "start": 4, "unit": "matches" },
+    { "id": "fucked_league", "type": "choice", "title": "Which league will be represented by the more fucked wrestler in the Continental Classic final?",
+      "stip": "Blue League: Hangman Page or Jay White · Gold League: Jon Moxley or Orange Cassidy", "options": ["Blue League", "Gold League"] },
+    { "id": "debut", "type": "choice", "title": "Will there be a debut?", "options": ["Yes", "No"],
+      "followUp": { "when": ["Yes"], "key": "debut_who", "label": "Who?" } }
   ],
   "roster": ["Ilja Dragunov", "Hechicero", "Queen Aminata", "Lena Kross", "Thunder Rosa", "Megan Bayne", "Orange Cassidy", "Hangman Page", "Jay White", "Jon Moxley", "Darby Allin", "Mike Bailey", "Kevin Knight", "Wrathlander", "The Brawling Birds", "The Dangerous New Level", "Don Callis Family", "Young Bucks", "Motor City Machine Guns", "Mercedes Moné", "Starlight Kid", "MJF", "Kyle Fletcher"]
 }
